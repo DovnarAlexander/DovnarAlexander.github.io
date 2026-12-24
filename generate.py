@@ -5,6 +5,8 @@ import json
 import logging
 import os
 import re
+import shutil
+import struct
 from pathlib import Path
 
 import frontmatter
@@ -118,6 +120,65 @@ def build_namespaces(posts: list) -> list:
     return namespaces
 
 
+# Optional per-post asset folder content/blog/<slug>/, published as /blog/<slug>/.
+# Both files are optional and detected by name; no frontmatter needed.
+COVER_FILE = "cover.png"  # 1200x627 social card (og:image / twitter:image)
+HERO_FILE = "hero.jpg"  # 16:9 illustration at the top of the post + list thumbnail
+DEFAULT_SIZES = {COVER_FILE: (1200, 627), HERO_FILE: (1600, 900)}
+
+
+def image_size(path: Path):
+    """Return (width, height) of a PNG or JPEG by reading its header, or None.
+
+    Header parsing keeps the build free of an imaging dependency.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        return struct.unpack(">II", data[16:24])
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                i += 2
+                continue
+            (seg_len,) = struct.unpack(">H", data[i + 2 : i + 4])
+            # SOF0..SOF15 except DHT (C4), JPG (C8) and DAC (CC) carry the frame size.
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                height, width = struct.unpack(">HH", data[i + 5 : i + 9])
+                return width, height
+            i += 2 + seg_len
+    return None
+
+
+def post_asset_dir(blog_dir: Path, slug: str, md_path: Path):
+    """The post's asset folder: content/blog/<slug>/, else the file stem's folder."""
+    for name in (slug, md_path.stem.removesuffix(".ru")):
+        candidate = blog_dir / name
+        if candidate.is_dir():
+            return candidate
+    return None
+
+
+def post_image(asset_dir, slug: str, filename: str):
+    """Describe an optional post image, or None when the file is absent.
+
+    Paths are absolute from the site root (/blog/<slug>/...), so the RU page
+    under /ru/blog/<slug>/ reuses the same files.
+    """
+    if asset_dir is None or not (asset_dir / filename).is_file():
+        return None
+    width, height = image_size(asset_dir / filename) or DEFAULT_SIZES[filename]
+    path = f"/blog/{slug}/{filename}"
+    return {"path": path, "url": f"{BASE_URL}{path}", "width": width, "height": height}
+
+
 def load_blog_posts(content_dir: str, lang: str = "en") -> list:
     """Load blog articles from content/blog/*.md (EN) or content/blog/*.ru.md (RU).
 
@@ -154,6 +215,9 @@ def load_blog_posts(content_dir: str, lang: str = "en") -> list:
                 },
             )
         )
+        asset_dir = post_asset_dir(blog_dir, slug, md_path)
+        cover = post_image(asset_dir, slug, COVER_FILE)
+        hero = post_image(asset_dir, slug, HERO_FILE)
         tags = meta.get("tags") or []
         if isinstance(tags, str):
             tags = [t.strip() for t in tags.replace(",", " ").split() if t.strip()]
@@ -172,6 +236,11 @@ def load_blog_posts(content_dir: str, lang: str = "en") -> list:
                     if namespace_slug(t)
                 ],
                 "body_html": body_html,
+                "asset_dir": asset_dir,
+                "cover": cover,
+                "hero": hero,
+                # Link-preview image: the social card, else the hero.
+                "og_image": cover or hero,
                 "lang": lang,
                 "url": f"{lang_prefix(lang)}blog/{slug}/",
                 "canonical": f"{BASE_URL}{lang_prefix(lang)}blog/{slug}/",
@@ -181,6 +250,25 @@ def load_blog_posts(content_dir: str, lang: str = "en") -> list:
     posts.sort(key=lambda p: p["date"], reverse=True)
     logger.info("Loaded %d %s blog post(s)", len(posts), lang.upper())
     return posts
+
+
+def publish_post_assets(posts: list):
+    """Copy each post's asset folder to blog/<slug>/ next to its index.html.
+
+    Only the EN tree gets a copy; RU pages reference the same absolute paths.
+    """
+    done = set()
+    for post in posts:
+        src = post.get("asset_dir")
+        if src is None or post["slug"] in done:
+            continue
+        done.add(post["slug"])
+        shutil.copytree(src, Path("blog") / post["slug"], dirs_exist_ok=True)
+        logger.info(
+            "Published assets for %s: %s",
+            post["slug"],
+            sorted(f.name for f in src.iterdir()),
+        )
 
 
 def link_translations(en_posts: list, ru_posts: list) -> list:
@@ -410,3 +498,6 @@ for lang in LANGS:
         )
         write_html(out_dir / "blog" / post["slug"] / "index.html", post_html)
     logger.info("Rendered %d %s blog post page(s)", len(own), lang.upper())
+
+# Post images: content/blog/<slug>/ -> blog/<slug>/ (served at /blog/<slug>/...).
+publish_post_assets(en_posts + ru_posts)

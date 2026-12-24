@@ -431,6 +431,31 @@
   .post-item[hidden] {
     @apply hidden;
   }
+  /* Optional list thumbnail (posts with content/blog/<slug>/hero.jpg); hidden on
+     phones, where it would squeeze the title column. */
+  .post-item.has-thumb:not([hidden]) {
+    @apply flex items-start gap-4;
+  }
+  .post-main {
+    @apply min-w-0 flex-1;
+  }
+  /* .post-item prefix outranks the generic .panel-body a link style */
+  .post-item .post-thumb {
+    @apply mt-1 hidden w-32 shrink-0 overflow-hidden rounded-md sm:block;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--color-border);
+    background: var(--color-elev);
+    opacity: 0.85;
+    transition: opacity 150ms, border-color 150ms;
+  }
+  .post-item .post-thumb:hover,
+  .post-item:has(.post-link:hover) .post-thumb {
+    opacity: 1;
+    border-color: var(--color-k8s);
+  }
+  .post-thumb img {
+    @apply block h-full w-full object-cover;
+  }
 
   /* Blog — namespace filter (post tags as kubectl namespaces) */
   .ns-filter {
@@ -489,6 +514,17 @@
   }
   .post-back:hover {
     color: var(--color-k8s);
+  }
+
+  /* Optional hero illustration (content/blog/<slug>/hero.jpg) */
+  .post-hero {
+    @apply mb-8 w-full max-w-full overflow-hidden rounded-xl;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--color-border);
+    background: var(--color-panel);
+  }
+  .post-hero img {
+    @apply block h-full w-full object-cover;
   }
 
   /* Prose styling for the article body */
