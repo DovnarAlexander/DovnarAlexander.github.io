@@ -77,6 +77,19 @@ Article body in Markdown (fenced code blocks and tables supported)…
 `post.html.j2`), and lists them in the site's `#blog` section. URLs are clean and readable:
 `https://alex-dovnar.in/blog/<slug>/`.
 
+**Images (optional):** put them in a folder named after the post, `content/blog/<slug>/`, next to
+`<slug>.md`. No front-matter fields are needed; the generator detects the files by name:
+
+- `cover.png`: the 1200×627 social card. Becomes `og:image` / `twitter:image` with
+  `twitter:card = summary_large_image`.
+- `hero.jpg`: a 16:9 illustration, at most 1600 px wide. Shown at the top of the post and as the
+  thumbnail in the blog list (hidden on phones). Also the link-preview image when there is no
+  `cover.png`.
+
+The folder is copied to `blog/<slug>/`, so the files are served at `/blog/<slug>/cover.png` and
+`/blog/<slug>/hero.jpg`; the RU page uses the same files. A post without the folder keeps a
+text-only `summary` card.
+
 **Namespaces:** post `tags` double as namespaces for the filter above the post list
 (`kubectl get posts -n <namespace>`). A namespace name is the tag lowercased with everything but
 letters and digits dropped, so `Platform Engineering` and `PlatformEngineering` land in the same

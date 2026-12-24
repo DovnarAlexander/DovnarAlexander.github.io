@@ -1249,6 +1249,41 @@
   .post-item[hidden] {
     display: none;
   }
+  .post-item.has-thumb:not([hidden]) {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 4);
+  }
+  .post-main {
+    min-width: calc(var(--spacing) * 0);
+    flex: 1;
+  }
+  .post-item .post-thumb {
+    margin-top: calc(var(--spacing) * 1);
+    display: none;
+    width: calc(var(--spacing) * 32);
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    @media (width >= 40rem) {
+      display: block;
+    }
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--color-border);
+    background: var(--color-elev);
+    opacity: 0.85;
+    transition: opacity 150ms, border-color 150ms;
+  }
+  .post-item .post-thumb:hover, .post-item:has(.post-link:hover) .post-thumb {
+    opacity: 1;
+    border-color: var(--color-k8s);
+  }
+  .post-thumb img {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+  }
   .ns-filter {
     margin-bottom: calc(var(--spacing) * 5);
     display: flex;
@@ -1363,6 +1398,22 @@
   }
   .post-back:hover {
     color: var(--color-k8s);
+  }
+  .post-hero {
+    margin-bottom: calc(var(--spacing) * 8);
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--color-border);
+    background: var(--color-panel);
+  }
+  .post-hero img {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
   }
   .post-body {
     --tw-leading: var(--leading-relaxed);

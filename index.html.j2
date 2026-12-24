@@ -150,13 +150,16 @@
           {% endif %}
           <ul class="post-list" id="post-list">
             {% for post in posts %}
-            <li class="post-item" data-ns="{{ post.tag_links|map(attribute='ns')|join(' ') }}">
-              <a href="{{ post.url }}" class="post-link"{% if post.en_only %} hreflang="en"{% endif %}>
-                <span class="post-title">{{ post.title }}{% if post.en_only %} <span class="post-lang" title="{{ t.en_only_title }}">{{ t.en_only }}</span>{% endif %}</span>
-                {% if post.date_human %}<span class="post-date">{{ post.date_human }}</span>{% endif %}
-              </a>
-              {% if post.excerpt %}<p class="post-excerpt">{{ post.excerpt }}</p>{% endif %}
-              {% if post.tag_links %}<p class="post-tags">{% for tag in post.tag_links %}<a href="?ns={{ tag.ns }}#blog" class="post-tag" data-ns="{{ tag.ns }}">#{{ tag.label }}</a> {% endfor %}</p>{% endif %}
+            <li class="post-item{% if post.hero %} has-thumb{% endif %}" data-ns="{{ post.tag_links|map(attribute='ns')|join(' ') }}">
+              <div class="post-main">
+                <a href="{{ post.url }}" class="post-link"{% if post.en_only %} hreflang="en"{% endif %}>
+                  <span class="post-title">{{ post.title }}{% if post.en_only %} <span class="post-lang" title="{{ t.en_only_title }}">{{ t.en_only }}</span>{% endif %}</span>
+                  {% if post.date_human %}<span class="post-date">{{ post.date_human }}</span>{% endif %}
+                </a>
+                {% if post.excerpt %}<p class="post-excerpt">{{ post.excerpt }}</p>{% endif %}
+                {% if post.tag_links %}<p class="post-tags">{% for tag in post.tag_links %}<a href="?ns={{ tag.ns }}#blog" class="post-tag" data-ns="{{ tag.ns }}">#{{ tag.label }}</a> {% endfor %}</p>{% endif %}
+              </div>
+              {% if post.hero %}<a href="{{ post.url }}" class="post-thumb" tabindex="-1" aria-hidden="true"{% if post.en_only %} hreflang="en"{% endif %}><img src="{{ post.hero.path }}" alt="" width="{{ post.hero.width }}" height="{{ post.hero.height }}" loading="lazy" decoding="async"></a>{% endif %}
             </li>
             {% endfor %}
           </ul>
